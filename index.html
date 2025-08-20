@@ -17,16 +17,18 @@
     .status-bleaching { background:#c62828; }
     .meta { font-size: 13px; line-height: 1.35; margin-top: 6px; }
     .adopt { display:inline-block; margin-top:10px; padding:8px 12px; border-radius:8px; border:1px solid #333; text-decoration:none; font-size:13px; }
-    .legend {
-      position: absolute; bottom: 16px; left: 16px; background: #fff; padding: 8px 10px; border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 12px; line-height: 1.2;
-    }
-    .legend-row { display:flex; align-items:center; gap:6px; margin:4px 0; }
-    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
-    .dot.healthy { background:#2e7d32; }
-    .dot.watch { background:#f9a825; }
-    .dot.stressed { background:#ef6c00; }
-    .dot.bleaching { background:#c62828; }
+    .legend{
+  background:#fff; padding:8px 10px; border-radius:8px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.15);
+  font-size:12px; line-height:1.2;
+}
+.legend-row{ display:flex; align-items:center; gap:6px; margin:4px 0; }
+.dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+.dot.healthy{ background:#2e7d32; }
+.dot.watch{ background:#f9a825; }
+.dot.stressed{ background:#ef6c00; }
+.dot.bleaching{ background:#c62828; }
+.small{ font-size:12px; opacity:.8; }
     .credits { position:absolute; right:16px; bottom:16px; background:rgba(255,255,255,0.9);
       padding:6px 8px; border-radius:8px; font-size:11px; }
     .small { font-size: 12px; opacity: 0.8; }
@@ -34,13 +36,6 @@
 </head>
 <body>
   <div id="map"></div>
-  <div class="legend">
-    <div class="legend-row"><span class="dot healthy"></span> Healthy / Stable</div>
-    <div class="legend-row"><span class="dot watch"></span> Watch / Elevated heat</div>
-    <div class="legend-row"><span class="dot stressed"></span> Stressed / Recent bleaching</div>
-    <div class="legend-row"><span class="dot bleaching"></span> Severe bleaching impacts</div>
-    <div class="small" style="margin-top:6px;">Status uses recent public reporting; values are simplified for demo.</div>
-  </div>
   <div class="credits">Base map © OpenStreetMap · Prototype for PBL202</div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -51,6 +46,23 @@
       maxZoom: 18,
       attribution:'© OpenStreetMap'
     }).addTo(map);
+    // Legend as a Leaflet control
+const legend = L.control({ position: 'bottomleft' });
+legend.onAdd = function(map){
+  const div = L.DomUtil.create('div','legend');
+  div.innerHTML = `
+    <div class="legend-row"><span class="dot healthy"></span> Healthy / Stable</div>
+    <div class="legend-row"><span class="dot watch"></span> Watch / Elevated heat</div>
+    <div class="legend-row"><span class="dot stressed"></span> Stressed / Recent bleaching</div>
+    <div class="legend-row"><span class="dot bleaching"></span> Severe bleaching impacts</div>
+    <div class="small" style="margin-top:6px;">Status uses recent public reporting; values are simplified for demo.</div>
+  `;
+  // prevent map drag when the cursor is over the legend
+  L.DomEvent.disableClickPropagation(div);
+  return div;
+};
+legend.addTo(map);
+
 
     // ---- Utility: colored circle marker ----
     function statusToColor(status) {
@@ -164,3 +176,4 @@
   </script>
 </body>
 </html>
+
