@@ -1,0 +1,166 @@
+<!-- Interactive Reef Map — Basic Prototype (Leaflet) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interactive Reef Map — Prototype</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body { height:100%; margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+    #map { height:100%; }
+    .popup h3 { margin: 0 0 6px 0; font-size: 16px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; color:#fff; }
+    .status-healthy { background:#2e7d32; }
+    .status-watch { background:#f9a825; }
+    .status-stressed { background:#ef6c00; }
+    .status-bleaching { background:#c62828; }
+    .meta { font-size: 13px; line-height: 1.35; margin-top: 6px; }
+    .adopt { display:inline-block; margin-top:10px; padding:8px 12px; border-radius:8px; border:1px solid #333; text-decoration:none; font-size:13px; }
+    .legend {
+      position: absolute; bottom: 16px; left: 16px; background: #fff; padding: 8px 10px; border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 12px; line-height: 1.2;
+    }
+    .legend-row { display:flex; align-items:center; gap:6px; margin:4px 0; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .dot.healthy { background:#2e7d32; }
+    .dot.watch { background:#f9a825; }
+    .dot.stressed { background:#ef6c00; }
+    .dot.bleaching { background:#c62828; }
+    .credits { position:absolute; right:16px; bottom:16px; background:rgba(255,255,255,0.9);
+      padding:6px 8px; border-radius:8px; font-size:11px; }
+    .small { font-size: 12px; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="legend">
+    <div class="legend-row"><span class="dot healthy"></span> Healthy / Stable</div>
+    <div class="legend-row"><span class="dot watch"></span> Watch / Elevated heat</div>
+    <div class="legend-row"><span class="dot stressed"></span> Stressed / Recent bleaching</div>
+    <div class="legend-row"><span class="dot bleaching"></span> Severe bleaching impacts</div>
+    <div class="small" style="margin-top:6px;">Status uses recent public reporting; values are simplified for demo.</div>
+  </div>
+  <div class="credits">Base map © OpenStreetMap · Prototype for PBL202</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ---- Basic map setup ----
+    const map = L.map('map', { zoomControl: true }).setView([-3, 135], 3); // Indo-Pacific center
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution:'© OpenStreetMap'
+    }).addTo(map);
+
+    // ---- Utility: colored circle marker ----
+    function statusToColor(status) {
+      switch (status) {
+        case 'Healthy': return '#2e7d32';
+        case 'Watch': return '#f9a825';
+        case 'Stressed': return '#ef6c00';
+        case 'Bleaching': return '#c62828';
+        default: return '#1976d2';
+      }
+    }
+
+    function reefPopupHTML(r) {
+      const badgeClass = r.status === 'Healthy' ? 'status-healthy' :
+                         r.status === 'Watch' ? 'status-watch' :
+                         r.status === 'Stressed' ? 'status-stressed' : 'status-bleaching';
+      return `
+        <div class="popup">
+          <h3>${r.name}</h3>
+          <span class="badge ${badgeClass}">${r.status}</span>
+          <div class="meta">
+            <div><strong>Region:</strong> ${r.region}</div>
+            <div><strong>Signals:</strong> ${r.signals}</div>
+            <div><strong>Why it matters:</strong> ${r.why}</div>
+            ${r.notes ? `<div><em>${r.notes}</em></div>` : ''}
+            <a class="adopt" href="${r.formUrl}" target="_blank" rel="noopener">Adopt this Reef</a>
+          </div>
+        </div>`;
+    }
+
+    // ---- Demo dataset (edit freely) ----
+    // Status is a simplified rollup for presentation: Healthy / Watch / Stressed / Bleaching.
+    // Coordinates are approximate to the named locations.
+    const reefs = [
+      {
+        name: 'Ribbon Reefs (Northern GBR)',
+        region: 'Great Barrier Reef, Australia',
+        lat: -15.5, lng: 145.8,
+        status: 'Bleaching',
+        signals: 'Recent mass bleaching (2024–25); monitoring shows significant losses in parts of the north.',
+        why: 'Marine heatwaves raised thermal stress and triggered widespread bleaching across the GBR.',
+        notes: 'Source: AIMS 2024/25 condition summary & GBR aerial surveys; NOAA/ICRI 4th global bleaching event.',
+        formUrl: 'https://forms.gle/example'
+      },
+      {
+        name: 'Cairns–Cooktown Reefs (Central GBR)',
+        region: 'Great Barrier Reef, Australia',
+        lat: -16.9, lng: 146.0,
+        status: 'Stressed',
+        signals: 'Widespread bleaching in 2024; central region recorded notable coral cover declines.',
+        why: 'Prolonged heat stress and storm/flood impacts reduced cover, especially among Acropora.',
+        notes: 'Source: AIMS annual reports 2024–25; GBRMPA bleaching categories framework.',
+        formUrl: 'https://forms.gle/example'
+      },
+      {
+        name: 'Whitsunday Reefs (Southern GBR)',
+        region: 'Great Barrier Reef, Australia',
+        lat: -20.1, lng: 148.9,
+        status: 'Bleaching',
+        signals: 'Large annual drop in live coral cover after 2024 bleaching and cyclone impacts.',
+        why: 'Heatwaves plus disturbances hit fast-growing but vulnerable corals, reducing cover.',
+        notes: 'Source: AIMS 2025 summary; media summaries of the 2024 event impacts.',
+        formUrl: 'https://forms.gle/example'
+      },
+      {
+        name: 'Sombrero Reef (Florida Keys)',
+        region: 'Florida Keys National Marine Sanctuary, USA',
+        lat: 24.626, lng: -81.109,
+        status: 'Stressed',
+        signals: 'Severe 2023 marine heatwave; follow-up in 2024 documented recovery at some sites but major losses of staghorn/elkhorn.',
+        why: 'Record-breaking ocean temps caused extensive bleaching and mortality; restoration efforts ongoing.',
+        notes: 'Source: NOAA updates 2024; peer-reviewed and news summaries of 2023 heatwave impacts.',
+        formUrl: 'https://forms.gle/example'
+      },
+      {
+        name: 'Hol Chan Marine Reserve',
+        region: 'Belize Barrier Reef (Mesoamerican Reef)',
+        lat: 17.87, lng: -87.96,
+        status: 'Stressed',
+        signals: 'Severe bleaching reported in 2023; 2024 follow-ups evaluated recovery and mortality across reserves.',
+        why: 'Extreme heat raised sea temps; monitoring tracks impacts on coral cover and health.',
+        notes: 'Source: Belize Coastal Zone Mgmt “Coral Bleach Watch 2023/2024” updates; local reporting.',
+        formUrl: 'https://forms.gle/example'
+      },
+      {
+        name: 'North Malé Atoll',
+        region: 'Republic of Maldives',
+        lat: 4.30, lng: 73.55,
+        status: 'Watch',
+        signals: 'Bleaching alerts issued in 2024; authorities paused coastal development to reduce added stress.',
+        why: 'Forecast heat stress and observed localized bleaching prompted management warnings.',
+        notes: 'Source: MMRI/EPA notices; NOAA Coral Reef Watch regional gauges for Maldives.',
+        formUrl: 'https://forms.gle/example'
+      }
+    ];
+
+    reefs.forEach(r => {
+      const marker = L.circleMarker([r.lat, r.lng], {
+        radius: 8,
+        weight: 1,
+        color: '#222',
+        fillColor: statusToColor(r.status),
+        fillOpacity: 0.9
+      }).addTo(map);
+      marker.bindPopup(reefPopupHTML(r));
+    });
+
+    // Fit bounds to all markers
+    const group = L.featureGroup(reefs.map(r => L.marker([r.lat, r.lng])));
+    map.fitBounds(group.getBounds().pad(0.3));
+  </script>
+</body>
+</html>
